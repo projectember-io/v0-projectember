@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test"
 import { getAllUpdates } from "../../lib/updates"
 
-const articles = ["week-2-meet-the-team", "week-3-making-reruns-safe"]
+const articles = ["week-2-meet-the-team", "week-3-making-reruns-safe", "week-4-what-a-week-away-taught-me"]
 
 test("new published articles are included in visual review", () => {
   // The original text-only launch post predates these baselines. Every other
@@ -16,13 +16,18 @@ for (const slug of articles) {
     await page.evaluate(() => document.fonts.ready)
     const article = page.locator("article")
     const diagram = article.locator("img")
-    await expect(diagram).toBeVisible()
-    await diagram.evaluate((image: HTMLImageElement) => image.decode())
-    const bounds = await diagram.boundingBox()
-    expect(bounds).not.toBeNull()
-    expect(bounds!.height).toBeLessThanOrEqual(slug.startsWith("week-2") ? 365 : 706)
-    const content = await page.locator(".article-content").boundingBox()
-    expect(Math.abs(bounds!.x + bounds!.width / 2 - (content!.x + content!.width / 2))).toBeLessThan(2)
+    // Week 4 is prose and a checklist, so there is no diagram to size or center.
+    if (slug === "week-4-what-a-week-away-taught-me") {
+      await expect(diagram).toHaveCount(0)
+    } else {
+      await expect(diagram).toBeVisible()
+      await diagram.evaluate((image: HTMLImageElement) => image.decode())
+      const bounds = await diagram.boundingBox()
+      expect(bounds).not.toBeNull()
+      expect(bounds!.height).toBeLessThanOrEqual(slug.startsWith("week-2") ? 365 : 706)
+      const content = await page.locator(".article-content").boundingBox()
+      expect(Math.abs(bounds!.x + bounds!.width / 2 - (content!.x + content!.width / 2))).toBeLessThan(2)
+    }
 
     for (const table of await article.locator("table").all()) {
       // Measure the rendered text, not just the CSS declaration: every word
